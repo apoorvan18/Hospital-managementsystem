@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Patient Dashboard - HMS</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">HMS</div>
+  <div class="topbar-right">
+    <span class="small" id="userInfo" style="margin:0"></span>
+    <button id="logoutBtn" type="button">Logout</button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="welcome">
+    <h1>Patient Dashboard</h1>
+    <p>View your profile, book appointments, check medical records, prescriptions, and billing status.</p>
+  </section>
+
+  <section class="cards" id="summaryCards"></section>
+
+  <nav class="tabs">
+    <button type="button" class="tab-btn active" data-tab="tabProfile">My Profile</button>
+    <button type="button" class="tab-btn" data-tab="tabBook">Book Appointment</button>
+    <button type="button" class="tab-btn" data-tab="tabAppointments">Appointment History</button>
+    <button type="button" class="tab-btn" data-tab="tabRecords">Medical Records</button>
+    <button type="button" class="tab-btn" data-tab="tabPrescriptions">Prescriptions</button>
+    <button type="button" class="tab-btn" data-tab="tabBills">Bills &amp; Payments</button>
+  </nav>
+
+  <section id="tabProfile" class="panel active">
+    <article class="card">
+      <h3>Personal Profile</h3>
+      <div class="table-wrap">
+        <table>
+          <tbody id="profileBody"></tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+
+  <section id="tabBook" class="panel">
+    <article class="card">
+      <h3>Available Doctors</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Doctor</th><th>Specialization</th><th>Qualification</th><th>Fee</th><th>Availability</th><th>Action</th></tr></thead>
+          <tbody id="availDoctorsBody"></tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="card">
+      <h3>Book an Appointment</h3>
+      <form id="bookForm" class="form-grid-3">
+        <div>
+          <label for="bookDoc">Doctor *</label>
+          <select id="bookDoc" required></select>
+        </div>
+        <div>
+          <label for="bookDate">Appointment date *</label>
+          <input id="bookDate" type="date" required>
+        </div>
+        <div>
+          <label for="bookReason">Reason</label>
+          <input id="bookReason" placeholder="Consultation reason">
+        </div>
+        <div class="full">
+          <label>Available Time Slots</label>
+          <p class="slot-help" id="slotHelp">Select a doctor and date to view available appointment slots.</p>
+          <div id="slotPicker" class="slot-grid"></div>
+        </div>
+        <div>
+          <label for="bookStart">Start time *</label>
+          <input id="bookStart" type="time" required>
+        </div>
+        <div>
+          <label for="bookEnd">End time *</label>
+          <input id="bookEnd" type="time" required>
+        </div>
+        <div class="full">
+          <button type="submit" id="bookBtn">Book Appointment</button>
+          <p class="message" id="bookMsg"></p>
+        </div>
+      </form>
+    </article>
+
+    <article class="card">
+      <h3>Available Doctor Schedules</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Doctor</th><th>Specialization</th><th>Day</th><th>Hours</th></tr></thead>
+          <tbody id="docSchedBody"></tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+
+  <section id="tabAppointments" class="panel">
+    <article class="card">
+      <h3>My Appointment History</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>Date</th><th>Time</th><th>Doctor</th><th>Reason</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody id="apptBody"></tbody>
+        </table>
+      </div>
+      <p class="message" id="apptMsg"></p>
+    </article>
+  </section>
+
+  <section id="tabRecords" class="panel">
+    <article class="card">
+      <h3>My Medical Records</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Doctor</th><th>Diagnosis</th><th>Symptoms</th><th>Treatment Notes</th><th>Follow-up</th></tr></thead>
+          <tbody id="recordsBody"></tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+
+  <section id="tabPrescriptions" class="panel">
+    <article class="card">
+      <h3>My Prescriptions</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Doctor</th><th>Diagnosis</th><th>Medicines</th><th>Instructions</th></tr></thead>
+          <tbody id="rxBody"></tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+
+  <section id="tabBills" class="panel">
+    <article class="card">
+      <h3>My Invoices</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Invoice #</th><th>Date</th><th>Total</th><th>Paid</th><th>Balance</th><th>Status</th></tr></thead>
+          <tbody id="invBody"></tbody>
+        </table>
+      </div>
+    </article>
+    <article class="card">
+      <h3>Payment History</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Invoice #</th><th>Method</th><th>Amount</th><th>Status</th></tr></thead>
+          <tbody id="payBody"></tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+</main>
+
+<script src="js/hms.js"></script>
+<script>
+document.getElementById("logoutBtn").addEventListener("click", HMS.logout);
+HMS.initTabs();
+const todayStr = new Date().toISOString().slice(0, 10);
+const bookDateEl = document.getElementById("bookDate");
+bookDateEl.min = todayStr;
+bookDateEl.value = todayStr;
+
+function renderProfile(user) {
+  const body = document.getElementById("profileBody");
+  HMS.clear(body);
+  const p = user.patient || {};
+  const rows = [
+    ["Patient ID", p.patient_number || "-"],
+    ["Full Name", user.full_name],
+    ["Email", user.email],
+    ["Phone", user.phone || "-"],
+    ["Date of Birth", p.date_of_birth || "-"],
+    ["Gender", p.gender || "-"],
+    ["Blood Group", p.blood_group || "-"],
+    ["Address", p.address || "-"],
+    ["Emergency Contact", [p.emergency_contact_name, p.emergency_contact_phone].filter(Boolean).join(" / ") || "-"],
+  ];
+  for (const [k, v] of rows) {
+    body.appendChild(HMS.el("tr", null, HMS.el("th", null, k), HMS.el("td", null, v)));
+  }
+}
+
+async function loadSlots() {
+  const doctorId = document.getElementById("bookDoc").value;
+  const date = document.getElementById("bookDate").value;
+  const helpEl = document.getElementById("slotHelp");
+  const picker = document.getElementById("slotPicker");
+  HMS.clear(picker);
+
+  if (!doctorId) {
+    helpEl.textContent = "No available doctor selected yet.";
+    return;
+  }
+  if (!date) {
+    helpEl.textContent = "Choose an appointment date to load available slots.";
+    return;
+  }
+
+  helpEl.textContent = "Loading available time slots...";
+  try {
+    const res = await HMS.apiFetch(`/api/doctors/${encodeURIComponent(doctorId)}/slots?date=${encodeURIComponent(date)}`);
+    const slots = res.slots || [];
+    if (slots.length === 0) {
+      helpEl.textContent = "No scheduled consultation slots on this date. Try another day.";
+      return;
+    }
+
+    const openCount = slots.filter((s) => s.available).length;
+    helpEl.textContent = openCount > 0
+      ? `${openCount} available slot(s) on ${date}. Click a slot to fill start and end times.`
+      : `All slots on ${date} are booked or past. Please choose another date.`;
+
+    const startInput = document.getElementById("bookStart");
+    const endInput = document.getElementById("bookEnd");
+
+    for (const slot of slots) {
+      const startShort = slot.start_time.slice(0, 5);
+      const endShort = slot.end_time.slice(0, 5);
+      const isSelected = startInput.value === startShort && endInput.value === endShort && slot.available;
+      const btn = HMS.el("button", {
+        type: "button",
+        className: `slot-btn${slot.available ? "" : " booked"}${isSelected ? " selected" : ""}`,
+        disabled: !slot.available,
+        onclick: () => {
+          startInput.value = startShort;
+          endInput.value = endShort;
+          for (const child of picker.querySelectorAll(".slot-btn")) {
+            child.classList.remove("selected");
+          }
+          btn.classList.add("selected");
+        },
+      }, `${startShort} - ${endShort}`);
+      picker.appendChild(btn);
+    }
+  } catch (err) {
+    helpEl.textContent = err.message || "Could not load available slots.";
+  }
+}
+
+async function loadAll(user) {
+  try {
+    const [doctors, schedules, appointments, records, prescriptions, invoices, payments] = await Promise.all([
+      HMS.apiFetch("/api/doctors"),
+      HMS.apiFetch("/api/doctor-schedules"),
+      HMS.apiFetch("/api/appointments"),
+      HMS.apiFetch("/api/medical-records"),
+      HMS.apiFetch("/api/prescriptions"),
+      HMS.apiFetch("/api/invoices"),
+      HMS.apiFetch("/api/payments"),
+    ]);
+    renderSummary(appointments, records, prescriptions, invoices);
+    renderDoctors(doctors, schedules);
+    renderAppointments(appointments, user);
+    renderRecords(records);
+    renderPrescriptions(prescriptions);
+    renderBills(invoices, payments);
+    await loadSlots();
+  } catch (err) {
+    HMS.setMessage(document.getElementById("bookMsg"), err.message || "Failed to load dashboard data.", false);
+  }
+}
+
+function renderSummary(appointments, records, prescriptions, invoices) {
+  const box = document.getElementById("summaryCards");
+  HMS.clear(box);
+  const due = invoices.reduce((acc, inv) => acc + Number(inv.balance_due || 0), 0);
+  for (const [lbl, val] of [
+    ["My Appointments", appointments.length],
+    ["Medical Records", records.length],
+    ["Prescriptions", prescriptions.length],
+    ["Balance Due", `$${due.toFixed(2)}`],
+  ]) {
+    box.appendChild(
+      HMS.el("article", { className: "card" },
+        HMS.el("h3", null, lbl),
+        HMS.el("p", { className: "stat-value" }, val)
+      )
+    );
+  }
+}
+
+function renderDoctors(doctors, schedules) {
+  const sel = document.getElementById("bookDoc");
+  const prevSelected = sel.value;
+  const availBody = document.getElementById("availDoctorsBody");
+  const body = document.getElementById("docSchedBody");
+  HMS.clear(sel);
+  HMS.clear(availBody);
+  HMS.clear(body);
+
+  if (doctors.length === 0) {
+    availBody.appendChild(
+      HMS.el("tr", null,
+        HMS.el("td", { colSpan: 6 }, "No doctors are registered yet. Ask the hospital Admin to add a Doctor account.")
+      )
+    );
+  } else {
+    for (const d of doctors) {
+      const actionCell = d.is_available
+        ? HMS.el("button", {
+            type: "button",
+            className: "btn-sm",
+            onclick: async () => {
+              sel.value = String(d.doctor_id);
+              document.getElementById("bookStart").value = "";
+              document.getElementById("bookEnd").value = "";
+              await loadSlots();
+              const formEl = document.getElementById("bookForm");
+              formEl.scrollIntoView({ behavior: "smooth", block: "start" });
+              document.getElementById("bookDate").focus();
+            },
+          }, "Book Slot")
+        : "-";
+      availBody.appendChild(
+        HMS.el("tr", null,
+          HMS.el("td", null, d.full_name),
+          HMS.el("td", null, d.specialization),
+          HMS.el("td", null, d.qualification || "-"),
+          HMS.el("td", null, `$${Number(d.consultation_fee || 0).toFixed(2)}`),
+          HMS.el("td", null, HMS.statusBadge(d.is_available ? "AVAILABLE" : "UNAVAILABLE")),
+          HMS.el("td", null, actionCell)
+        )
+      );
+      if (!d.is_available) continue;
+      sel.appendChild(
+        HMS.el("option", { value: d.doctor_id }, `${d.full_name} - ${d.specialization} ($${Number(d.consultation_fee || 0).toFixed(2)})`)
+      );
+    }
+  }
+
+  if (sel.options.length === 0) {
+    sel.appendChild(HMS.el("option", { value: "", disabled: true, selected: true }, "No doctors available"));
+  } else if (prevSelected && Array.from(sel.options).some((opt) => opt.value === prevSelected)) {
+    sel.value = prevSelected;
+  }
+
+  if (schedules.length === 0) {
+    body.appendChild(
+      HMS.el("tr", null,
+        HMS.el("td", { colSpan: 4 }, "No active doctor schedules available.")
+      )
+    );
+  } else {
+    for (const s of schedules) {
+      body.appendChild(
+        HMS.el("tr", null,
+          HMS.el("td", null, s.doctor_name),
+          HMS.el("td", null, s.specialization),
+          HMS.el("td", null, HMS.dayName(s.day_of_week)),
+          HMS.el("td", null, `${HMS.fmtTime(s.start_time)} - ${HMS.fmtTime(s.end_time)}`)
+        )
+      );
+    }
+  }
+}
+
+function renderAppointments(appointments, user) {
+  const body = document.getElementById("apptBody");
+  const msg = document.getElementById("apptMsg");
+  HMS.clear(body);
+  for (const a of appointments) {
+    const canCancel = a.status === "SCHEDULED" || a.status === "CONFIRMED";
+    const actionCell = canCancel
+      ? HMS.el("button", {
+          type: "button",
+          className: "btn-sm btn-danger",
+          onclick: async () => {
+            try {
+              await HMS.apiFetch(`/api/appointments/${a.appointment_id}/status`, {
+                method: "PATCH",
+                body: JSON.stringify({ status: "CANCELLED" }),
+              });
+              HMS.setMessage(msg, `Appointment #${a.appointment_id} cancelled.`, true);
+              await loadAll(user);
+            } catch (err) {
+              HMS.setMessage(msg, err.message, false);
+            }
+          },
+        }, "Cancel")
+      : "-";
+    body.appendChild(
+      HMS.el("tr", null,
+        HMS.el("td", null, a.appointment_id),
+        HMS.el("td", null, a.appointment_date),
+        HMS.el("td", null, `${HMS.fmtTime(a.start_time)} - ${HMS.fmtTime(a.end_time)}`),
+        HMS.el("td", null, `${a.doctor_name} (${a.specialization})`),
+        HMS.el("td", null, a.reason || "-"),
+        HMS.el("td", null, HMS.statusBadge(a.status)),
+        HMS.el("td", null, actionCell)
+      )
+    );
+  }
+}
+
+function renderRecords(records) {
+  const body = document.getElementById("recordsBody");
+  HMS.clear(body);
+  for (const r of records) {
+    body.appendChild(
+      HMS.el("tr", null,
+        HMS.el("td", null, r.recorded_at),
+        HMS.el("td", null, r.doctor_name),
+        HMS.el("td", null, r.diagnosis),
+        HMS.el("td", null, r.symptoms || "-"),
+        HMS.el("td", null, r.treatment_notes || "-"),
+        HMS.el("td", null, r.follow_up_date || "-")
+      )
+    );
+  }
+}
+
+function renderPrescriptions(prescriptions) {
+  const body = document.getElementById("rxBody");
+  HMS.clear(body);
+  for (const pr of prescriptions) {
+    const meds = (pr.items || [])
+      .map((i) => [i.medicine_name, i.dosage, i.frequency, i.duration].filter(Boolean).join(" "))
+      .join("; ");
+    body.appendChild(
+      HMS.el("tr", null,
+        HMS.el("td", null, pr.prescribed_at),
+        HMS.el("td", null, pr.doctor_name),
+        HMS.el("td", null, pr.diagnosis || "-"),
+        HMS.el("td", null, meds || "-"),
+        HMS.el("td", null, pr.instructions || "-")
+      )
+    );
+  }
+}
+
+function renderBills(invoices, payments) {
+  const invBody = document.getElementById("invBody");
+  HMS.clear(invBody);
+  for (const inv of invoices) {
+    invBody.appendChild(
+      HMS.el("tr", null,
+        HMS.el("td", null, inv.invoice_number),
+        HMS.el("td", null, inv.invoice_date),
+        HMS.el("td", null, `$${Number(inv.total_amount).toFixed(2)}`),
+        HMS.el("td", null, `$${Number(inv.paid_amount).toFixed(2)}`),
+        HMS.el("td", null, `$${Number(inv.balance_due).toFixed(2)}`),
+        HMS.el("td", null, HMS.statusBadge(inv.status))
+      )
+    );
+  }
+  const payBody = document.getElementById("payBody");
+  HMS.clear(payBody);
+  for (const pm of payments) {
+    payBody.appendChild(
+      HMS.el("tr", null,
+        HMS.el("td", null, pm.payment_date),
+        HMS.el("td", null, pm.invoice_number),
+        HMS.el("td", null, pm.payment_method),
+        HMS.el("td", null, `$${Number(pm.amount).toFixed(2)}`),
+        HMS.el("td", null, HMS.statusBadge(pm.status))
+      )
+    );
+  }
+}
+
+(async () => {
+  const user = await HMS.requireRole("PATIENT");
+  if (!user) return;
+  document.getElementById("userInfo").textContent = `${user.full_name} (PATIENT)`;
+  renderProfile(user);
+
+  document.getElementById("bookDoc").addEventListener("change", () => {
+    document.getElementById("bookStart").value = "";
+    document.getElementById("bookEnd").value = "";
+    loadSlots();
+  });
+  document.getElementById("bookDate").addEventListener("change", () => {
+    document.getElementById("bookStart").value = "";
+    document.getElementById("bookEnd").value = "";
+    loadSlots();
+  });
+
+  document.getElementById("bookForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const msg = document.getElementById("bookMsg");
+    const btn = document.getElementById("bookBtn");
+    const docId = document.getElementById("bookDoc").value;
+    if (!docId) {
+      HMS.setMessage(msg, "Please select an available doctor first.", false);
+      return;
+    }
+    btn.disabled = true;
+    try {
+      const selectedDate = document.getElementById("bookDate").value || todayStr;
+      const res = await HMS.apiFetch("/api/appointments", {
+        method: "POST",
+        body: JSON.stringify({
+          doctor_id: docId,
+          appointment_date: selectedDate,
+          start_time: document.getElementById("bookStart").value,
+          end_time: document.getElementById("bookEnd").value,
+          reason: document.getElementById("bookReason").value.trim(),
+        }),
+      });
+      HMS.setMessage(msg, `Appointment #${res.appointment_id} booked.`, true);
+      e.target.reset();
+      document.getElementById("bookDoc").value = docId;
+      document.getElementById("bookDate").value = selectedDate;
+      await loadAll(user);
+    } catch (err) {
+      HMS.setMessage(msg, err.message, false);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  await loadAll(user);
+})();
+</script>
+</body>
+</html>

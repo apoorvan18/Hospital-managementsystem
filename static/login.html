@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HMS - Login</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #eef3f8;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .login-wrap {
+            width: min(380px, 100%);
+            display: grid;
+            gap: 16px;
+        }
+        .login-box {
+            background: white;
+            width: 100%;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 18px #0002;
+        }
+        h2 { text-align: center; color: #1769aa; margin-top: 0; }
+        h3 { text-align: center; color: #1769aa; margin-top: 0; font-size: 1.05rem; }
+        p { text-align: center; color: #666; }
+        input, button {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+            font-size: 14px;
+        }
+        button {
+            background: #1769aa;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        button:hover:not(:disabled) { background: #105487; }
+        button:disabled { opacity: 0.7; cursor: not-allowed; }
+        .pw-wrap {
+            position: relative;
+        }
+        .pw-wrap input {
+            padding-right: 72px;
+        }
+        .pw-toggle {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: auto;
+            margin: 0;
+            padding: 6px 10px;
+            background: #eef3f8;
+            color: #142235;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .pw-toggle:hover { background: #dce4ef !important; }
+        .register { text-align: center; margin-top: 15px; font-size: 14px; }
+        .register a { color: #1769aa; font-weight: 600; text-decoration: none; }
+        .register a:hover { text-decoration: underline; }
+        #message, #setupMessage { color: #c0392b; font-size: 14px; min-height: 18px; }
+        #setupMessage.ok { color: #16845b; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="login-wrap">
+    <div class="login-box">
+        <h2>Hospital Management System</h2>
+        <p>Login to your account</p>
+
+        <form id="loginForm">
+            <input type="email" id="email"
+                   placeholder="Enter your email" required autocomplete="email">
+
+            <div class="pw-wrap">
+                <input type="password" id="password"
+                       placeholder="Enter your password" required autocomplete="current-password">
+                <button type="button" class="pw-toggle" id="togglePassword">Show</button>
+            </div>
+
+            <button type="submit" id="loginButton">Login</button>
+        </form>
+
+        <p id="message"></p>
+
+        <div class="register">
+            New patient?
+            <a href="registration.html">Create a patient account</a>
+        </div>
+    </div>
+
+    <div class="login-box hidden" id="adminSetupBox">
+        <h3>Initial Admin Setup</h3>
+        <p>No administrator exists yet. Create the first Admin account.</p>
+        <form id="setupAdminForm">
+            <input type="text" id="setupName" placeholder="Admin full name" required>
+            <input type="email" id="setupEmail" placeholder="Admin email" required>
+            <div class="pw-wrap">
+                <input type="password" id="setupPassword" placeholder="Password (min 10 characters)" minlength="10" required>
+                <button type="button" class="pw-toggle" id="toggleSetupPassword">Show</button>
+            </div>
+            <button type="submit" id="setupButton">Create Admin Account</button>
+        </form>
+        <p id="setupMessage"></p>
+    </div>
+</div>
+
+<script>
+const pwInput = document.getElementById("password");
+const togglePw = document.getElementById("togglePassword");
+togglePw.addEventListener("click", function() {
+    const hidden = pwInput.type === "password";
+    pwInput.type = hidden ? "text" : "password";
+    togglePw.textContent = hidden ? "Hide" : "Show";
+});
+
+const setupPwInput = document.getElementById("setupPassword");
+const toggleSetupPw = document.getElementById("toggleSetupPassword");
+toggleSetupPw.addEventListener("click", function() {
+    const hidden = setupPwInput.type === "password";
+    setupPwInput.type = hidden ? "text" : "password";
+    toggleSetupPw.textContent = hidden ? "Hide" : "Show";
+});
+
+async function checkAdminSetup() {
+    try {
+        const res = await fetch("/api/auth/setup-status", { credentials: "same-origin" });
+        const data = await res.json();
+        if (res.ok && data.needs_admin_setup) {
+            document.getElementById("adminSetupBox").classList.remove("hidden");
+        }
+    } catch {
+        // Ignore status check error.
+    }
+}
+checkAdminSetup();
+
+document.getElementById("setupAdminForm").addEventListener("submit", async function(event) {
+    event.preventDefault();
+    const msg = document.getElementById("setupMessage");
+    const btn = document.getElementById("setupButton");
+    msg.textContent = "";
+    msg.classList.remove("ok");
+    btn.disabled = true;
+    btn.textContent = "Creating...";
+
+    try {
+        const res = await fetch("/api/auth/bootstrap-admin", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: {
+                "Content-Type": "application/json",
+                "X-Requested-With": "XMLHttpRequest"
+            },
+            body: JSON.stringify({
+                full_name: document.getElementById("setupName").value.trim(),
+                email: document.getElementById("setupEmail").value.trim(),
+                password: document.getElementById("setupPassword").value
+            })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            throw new Error(data.error || data.message || "Failed to create admin");
+        }
+        msg.classList.add("ok");
+        msg.textContent = data.message || "Admin created. You can now sign in above.";
+        document.getElementById("email").value = document.getElementById("setupEmail").value.trim();
+        document.getElementById("setupAdminForm").reset();
+        setTimeout(() => document.getElementById("adminSetupBox").classList.add("hidden"), 2000);
+    } catch (error) {
+        msg.textContent = error.message;
+    } finally {
+        btn.disabled = false;
+        btn.textContent = "Create Admin Account";
+    }
+});
+
+document.getElementById("loginForm").addEventListener("submit",
+async function(event) {
+    event.preventDefault();
+
+    const message = document.getElementById("message");
+    const button = document.getElementById("loginButton");
+
+    message.textContent = "";
+    button.disabled = true;
+    button.textContent = "Logging in...";
+
+    try {
+        const response = await fetch("/api/auth/login", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: {
+                "Content-Type": "application/json",
+                "X-Requested-With": "XMLHttpRequest"
+            },
+            body: JSON.stringify({
+                email: document.getElementById("email").value.trim(),
+                password: document.getElementById("password").value
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.message || data.error || "Invalid login details");
+        }
+
+        const user = data.user;
+        if (!user || !user.role) {
+            throw new Error("Invalid login response from server");
+        }
+
+        const role = String(user.role || "").toUpperCase();
+
+        const dashboards = {
+            ADMIN: "admin_dashboard.html",
+            DOCTOR: "doctor_dashboard.html",
+            PATIENT: "patient_dashboard.html",
+            RECEPTIONIST: "receptionist_dashboard.html"
+        };
+
+        if (!dashboards[role]) {
+            throw new Error("Your account has an invalid role.");
+        }
+
+        window.location.href = dashboards[role];
+
+    } catch (error) {
+        message.textContent = error.message;
+    } finally {
+        button.disabled = false;
+        button.textContent = "Login";
+    }
+});
+</script>
+
+</body>
+</html>

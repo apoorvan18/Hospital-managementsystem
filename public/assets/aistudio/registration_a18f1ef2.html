@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Patient Registration</title><link rel="stylesheet" href="css/style.css"></head>
+<body><main class="auth-wrap"><section class="auth-card" style="width:min(560px,100%)">
+<div class="brand">HMS</div><h1>Patient registration</h1><p class="sub">Create your patient account.</p>
+<form id="registerForm" class="form-grid">
+<div class="full"><label>Full name</label><input id="full_name" required></div>
+<div><label>Email</label><input id="email" type="email" required></div><div><label>Phone</label><input id="phone" type="tel"></div>
+<div><label>Date of birth</label><input id="date_of_birth" type="date"></div><div><label>Gender</label><select id="gender"><option value="">Select</option><option>Male</option><option>Female</option><option>Other</option></select></div>
+<div class="full"><label>Password</label><input id="password" type="password" minlength="8" required></div>
+<div class="full"><button type="submit" style="width:100%">Register</button><p class="message" id="message"></p></div>
+</form><p class="hint">Already registered? <a href="login.html">Login</a></p>
+</section></main>
+<script>
+const API_BASE="http://127.0.0.1:5000";
+document.getElementById("registerForm").addEventListener("submit",async e=>{
+ e.preventDefault(); const msg=document.getElementById("message"); msg.textContent="Submitting...";
+ try{
+  const r=await fetch(API_BASE+"/api/auth/register-patient",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({full_name:full_name.value,email:email.value,password:password.value,phone:phone.value,date_of_birth:date_of_birth.value,gender:gender.value})});
+  const data=await r.json(); if(!r.ok) throw new Error(data.message||data.error||"Registration failed");
+  msg.style.color="#16845b";msg.textContent="Registration successful. You can now log in.";
+ }catch(err){msg.textContent=err.message+" (Confirm that your backend provides /api/auth/register-patient.)";}
+});
+</script></body></html>

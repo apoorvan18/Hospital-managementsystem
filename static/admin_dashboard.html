@@ -1,0 +1,654 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Admin Dashboard - HMS</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">HMS</div>
+  <div class="topbar-right">
+    <span class="small" id="userInfo" style="margin:0"></span>
+    <button id="logoutBtn" type="button">Logout</button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="welcome">
+    <h1>Admin Dashboard</h1>
+    <p>Manage hospital staff accounts, doctors, patients, appointments, billing, and reports.</p>
+  </section>
+
+  <section class="cards" id="summaryCards"></section>
+
+  <nav class="tabs">
+    <button type="button" class="tab-btn active" data-tab="tabStaff">Staff &amp; Users</button>
+    <button type="button" class="tab-btn" data-tab="tabDoctors">Doctors &amp; Schedules</button>
+    <button type="button" class="tab-btn" data-tab="tabPatients">Patients</button>
+    <button type="button" class="tab-btn" data-tab="tabAppointments">Appointments</button>
+    <button type="button" class="tab-btn" data-tab="tabBilling">Billing &amp; Payments</button>
+    <button type="button" class="tab-btn" data-tab="tabReports">Hospital Reports</button>
+  </nav>
+
+  <!-- Staff & Users -->
+  <section id="tabStaff" class="panel active">
+    <article class="card">
+      <h3>Create Staff / User Account</h3>
+      <form id="createUserForm" class="form-grid-3">
+        <div>
+          <label for="uRole">Role *</label>
+          <select id="uRole" required>
+            <option value="DOCTOR">DOCTOR</option>
+            <option value="RECEPTIONIST">RECEPTIONIST</option>
+            <option value="ADMIN">ADMIN</option>
+            <option value="PATIENT">PATIENT</option>
+          </select>
+        </div>
+        <div>
+          <label for="uName">Full name *</label>
+          <input id="uName" required placeholder="Dr. Jane Doe">
+        </div>
+        <div>
+          <label for="uEmail">Email *</label>
+          <input id="uEmail" type="email" required placeholder="staff@hospital.com">
+        </div>
+        <div>
+          <label for="uPhone">Phone</label>
+          <input id="uPhone" type="tel" placeholder="+1 555 0101">
+        </div>
+        <div>
+          <label for="uPassword">Password * (min 10 chars)</label>
+          <input id="uPassword" type="password" minlength="10" required>
+        </div>
+        <div id="docFields">
+          <label for="uSpec">Doctor Specialization *</label>
+          <input id="uSpec" placeholder="e.g. Cardiology">
+        </div>
+        <div id="docQualField">
+          <label for="uQual">Qualification</label>
+          <input id="uQual" placeholder="e.g. MD, MBBS">
+        </div>
+        <div id="docFeeField">
+          <label for="uFee">Consultation Fee</label>
+          <input id="uFee" type="number" min="0" step="0.01" value="500">
+        </div>
+        <div class="full">
+          <button type="submit" id="createUserBtn">Create Account</button>
+          <p class="message" id="userMsg"></p>
+        </div>
+      </form>
+    </article>
+
+    <article class="card">
+      <h3>Registered Users &amp; Staff</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Specialization</th><th>Status</th><th>Action</th></tr>
+          </thead>
+          <tbody id="usersBody"></tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+
+  <!-- Doctors & Schedules -->
+  <section id="tabDoctors" class="panel">
+    <article class="card">
+      <h3>Doctors Directory</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Doctor</th><th>Specialization</th><th>Qualification</th><th>Fee</th><th>Availability</th><th>Action</th></tr>
+          </thead>
+          <tbody id="doctorsBody"></tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="card">
+      <h3>Add Doctor Schedule Slot</h3>
+      <form id="scheduleForm" class="form-grid-3">
+        <div>
+          <label for="schDoctor">Doctor *</label>
+          <select id="schDoctor" required></select>
+        </div>
+        <div>
+          <label for="schDay">Day of week *</label>
+          <select id="schDay" required>
+            <option value="1">Monday</option><option value="2">Tuesday</option>
+            <option value="3">Wednesday</option><option value="4">Thursday</option>
+            <option value="5">Friday</option><option value="6">Saturday</option>
+            <option value="7">Sunday</option>
+          </select>
+        </div>
+        <div>
+          <label for="schSlot">Slot minutes</label>
+          <input id="schSlot" type="number" min="5" max="240" value="30">
+        </div>
+        <div>
+          <label for="schStart">Start time *</label>
+          <input id="schStart" type="time" value="09:00" required>
+        </div>
+        <div>
+          <label for="schEnd">End time *</label>
+          <input id="schEnd" type="time" value="17:00" required>
+        </div>
+        <div class="full">
+          <button type="submit" id="schBtn">Save Schedule</button>
+          <p class="message" id="schMsg"></p>
+        </div>
+      </form>
+      <div class="table-wrap" style="margin-top:14px">
+        <table>
+          <thead><tr><th>Doctor</th><th>Day</th><th>Start</th><th>End</th><th>Slot (min)</th></tr></thead>
+          <tbody id="schedulesBody"></tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+
+  <!-- Patients -->
+  <section id="tabPatients" class="panel">
+    <article class="card">
+      <h3>Registered Patients</h3>
+      <div class="search-row">
+        <input id="patientSearch" placeholder="Search by name, email, phone, or patient ID">
+        <button type="button" id="searchPatientsBtn">Search</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Patient ID</th><th>Name</th><th>Email</th><th>Phone</th><th>DOB</th><th>Gender</th><th>Blood Group</th></tr>
+          </thead>
+          <tbody id="patientsBody"></tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+
+  <!-- Appointments -->
+  <section id="tabAppointments" class="panel">
+    <article class="card">
+      <h3>All Appointments</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Date</th><th>Time</th><th>Patient</th><th>Doctor</th><th>Reason</th><th>Status</th><th>Action</th></tr>
+          </thead>
+          <tbody id="appointmentsBody"></tbody>
+        </table>
+      </div>
+      <p class="message" id="apptMsg"></p>
+    </article>
+  </section>
+
+  <!-- Billing & Payments -->
+  <section id="tabBilling" class="panel">
+    <article class="card">
+      <h3>Create Invoice</h3>
+      <form id="invoiceForm" class="form-grid-3">
+        <div>
+          <label for="invPatient">Patient *</label>
+          <select id="invPatient" required></select>
+        </div>
+        <div>
+          <label for="invDate">Invoice date *</label>
+          <input id="invDate" type="date" required>
+        </div>
+        <div>
+          <label for="invDue">Due date</label>
+          <input id="invDue" type="date">
+        </div>
+        <div>
+          <label for="invSub">Subtotal *</label>
+          <input id="invSub" type="number" min="0" step="0.01" required>
+        </div>
+        <div>
+          <label for="invDisc">Discount</label>
+          <input id="invDisc" type="number" min="0" step="0.01" value="0">
+        </div>
+        <div>
+          <label for="invTax">Tax</label>
+          <input id="invTax" type="number" min="0" step="0.01" value="0">
+        </div>
+        <div class="full">
+          <button type="submit" id="invBtn">Create Invoice</button>
+          <p class="message" id="invMsg"></p>
+        </div>
+      </form>
+    </article>
+
+    <article class="card">
+      <h3>Record Payment</h3>
+      <form id="paymentForm" class="form-grid-3">
+        <div>
+          <label for="payInvoice">Invoice *</label>
+          <select id="payInvoice" required></select>
+        </div>
+        <div>
+          <label for="payAmount">Amount *</label>
+          <input id="payAmount" type="number" min="0.01" step="0.01" required>
+        </div>
+        <div>
+          <label for="payMethod">Method *</label>
+          <select id="payMethod" required>
+            <option value="CASH">CASH</option><option value="CARD">CARD</option>
+            <option value="UPI">UPI</option><option value="BANK_TRANSFER">BANK_TRANSFER</option>
+            <option value="OTHER">OTHER</option>
+          </select>
+        </div>
+        <div class="full">
+          <label for="payRef">Transaction reference</label>
+          <input id="payRef" placeholder="Optional reference number">
+        </div>
+        <div class="full">
+          <button type="submit" id="payBtn">Record Payment</button>
+          <p class="message" id="payMsg"></p>
+        </div>
+      </form>
+    </article>
+
+    <article class="card">
+      <h3>Invoices</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Invoice #</th><th>Patient</th><th>Date</th><th>Total</th><th>Paid</th><th>Balance</th><th>Status</th></tr></thead>
+          <tbody id="invoicesBody"></tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+
+  <!-- Reports -->
+  <section id="tabReports" class="panel">
+    <article class="card">
+      <h3>Hospital Activity &amp; Audit Logs</h3>
+      <div id="reportBreakdown" style="margin-bottom:14px"></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Entity</th><th>Details</th></tr></thead>
+          <tbody id="auditBody"></tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+</main>
+
+<script src="js/hms.js"></script>
+<script>
+document.getElementById("logoutBtn").addEventListener("click", HMS.logout);
+HMS.initTabs();
+document.getElementById("invDate").value = new Date().toISOString().slice(0, 10);
+
+const uRoleEl = document.getElementById("uRole");
+function toggleDoctorFields() {
+  const isDoc = uRoleEl.value === "DOCTOR";
+  document.getElementById("docFields").classList.toggle("hidden", !isDoc);
+  document.getElementById("docQualField").classList.toggle("hidden", !isDoc);
+  document.getElementById("docFeeField").classList.toggle("hidden", !isDoc);
+  document.getElementById("uSpec").required = isDoc;
+}
+uRoleEl.addEventListener("change", toggleDoctorFields);
+toggleDoctorFields();
+
+async function loadAll() {
+  const [users, doctors, schedules, patients, appointments, invoices, summary] = await Promise.all([
+    HMS.apiFetch("/api/users"),
+    HMS.apiFetch("/api/doctors"),
+    HMS.apiFetch("/api/doctor-schedules"),
+    HMS.apiFetch("/api/patients"),
+    HMS.apiFetch("/api/appointments"),
+    HMS.apiFetch("/api/invoices"),
+    HMS.apiFetch("/api/reports/summary"),
+  ]);
+  renderSummary(summary, patients.length, doctors.length, appointments.length);
+  renderUsers(users);
+  renderDoctors(doctors);
+  renderSchedules(schedules);
+  renderPatients(patients);
+  renderAppointments(appointments);
+  renderInvoices(invoices);
+  renderReports(summary);
+}
+
+function renderSummary(summary, patientCount, doctorCount, apptCount) {
+  const box = document.getElementById("summaryCards");
+  HMS.clear(box);
+  const items = [
+    ["Patients", patientCount],
+    ["Active Doctors", doctorCount],
+    ["Receptionists", summary.users_by_role?.RECEPTIONIST || 0],
+    ["Appointments", apptCount],
+    ["Total Billed", `$${Number(summary.billing?.total_billed || 0).toFixed(2)}`],
+    ["Collected", `$${Number(summary.billing?.total_collected || 0).toFixed(2)}`],
+  ];
+  for (const [label, val] of items) {
+    box.appendChild(
+      HMS.el("article", { className: "card" },
+        HMS.el("h3", null, label),
+        HMS.el("p", { className: "stat-value" }, val)
+      )
+    );
+  }
+}
+
+function renderUsers(users) {
+  const body = document.getElementById("usersBody");
+  HMS.clear(body);
+  for (const u of users) {
+    const active = Boolean(u.is_active);
+    const btn = HMS.el("button", {
+      type: "button",
+      className: active ? "btn-sm btn-danger" : "btn-sm",
+      onclick: async () => {
+        await HMS.apiFetch(`/api/users/${u.user_id}/status`, {
+          method: "PATCH",
+          body: JSON.stringify({ is_active: !active }),
+        });
+        await loadAll();
+      },
+    }, active ? "Deactivate" : "Activate");
+    body.appendChild(
+      HMS.el("tr", null,
+        HMS.el("td", null, u.user_id),
+        HMS.el("td", null, u.full_name),
+        HMS.el("td", null, u.email),
+        HMS.el("td", null, u.role_name),
+        HMS.el("td", null, u.specialization || "-"),
+        HMS.el("td", null, HMS.statusBadge(active ? "ACTIVE" : "INACTIVE")),
+        HMS.el("td", null, btn)
+      )
+    );
+  }
+}
+
+function renderDoctors(doctors) {
+  const body = document.getElementById("doctorsBody");
+  const schDoc = document.getElementById("schDoctor");
+  HMS.clear(body);
+  HMS.clear(schDoc);
+  for (const d of doctors) {
+    schDoc.appendChild(HMS.el("option", { value: d.doctor_id }, `${d.full_name} (${d.specialization})`));
+    const avail = Boolean(d.is_available);
+    const btn = HMS.el("button", {
+      type: "button",
+      className: avail ? "btn-sm btn-secondary" : "btn-sm",
+      onclick: async () => {
+        await HMS.apiFetch(`/api/doctors/${d.doctor_id}/availability`, {
+          method: "PATCH",
+          body: JSON.stringify({ is_available: !avail }),
+        });
+        await loadAll();
+      },
+    }, avail ? "Set Unavailable" : "Set Available");
+    body.appendChild(
+      HMS.el("tr", null,
+        HMS.el("td", null, d.doctor_id),
+        HMS.el("td", null, d.full_name),
+        HMS.el("td", null, d.specialization),
+        HMS.el("td", null, d.qualification || "-"),
+        HMS.el("td", null, `$${Number(d.consultation_fee || 0).toFixed(2)}`),
+        HMS.el("td", null, HMS.statusBadge(avail ? "AVAILABLE" : "UNAVAILABLE")),
+        HMS.el("td", null, btn)
+      )
+    );
+  }
+}
+
+function renderSchedules(schedules) {
+  const body = document.getElementById("schedulesBody");
+  HMS.clear(body);
+  for (const s of schedules) {
+    body.appendChild(
+      HMS.el("tr", null,
+        HMS.el("td", null, `${s.doctor_name} (${s.specialization})`),
+        HMS.el("td", null, HMS.dayName(s.day_of_week)),
+        HMS.el("td", null, HMS.fmtTime(s.start_time)),
+        HMS.el("td", null, HMS.fmtTime(s.end_time)),
+        HMS.el("td", null, s.slot_minutes)
+      )
+    );
+  }
+}
+
+function renderPatients(patients) {
+  const body = document.getElementById("patientsBody");
+  const invPat = document.getElementById("invPatient");
+  HMS.clear(body);
+  HMS.clear(invPat);
+  for (const p of patients) {
+    invPat.appendChild(HMS.el("option", { value: p.patient_id }, `${p.full_name} (${p.patient_number})`));
+    body.appendChild(
+      HMS.el("tr", null,
+        HMS.el("td", null, p.patient_number),
+        HMS.el("td", null, p.full_name),
+        HMS.el("td", null, p.email),
+        HMS.el("td", null, p.phone || "-"),
+        HMS.el("td", null, p.date_of_birth || "-"),
+        HMS.el("td", null, p.gender || "-"),
+        HMS.el("td", null, p.blood_group || "-")
+      )
+    );
+  }
+}
+
+function renderAppointments(appointments) {
+  const body = document.getElementById("appointmentsBody");
+  const msg = document.getElementById("apptMsg");
+  HMS.clear(body);
+  for (const a of appointments) {
+    const actions = HMS.el("div", { className: "inline-actions" });
+    for (const st of ["CONFIRMED", "COMPLETED", "CANCELLED"]) {
+      if (a.status === st) continue;
+      actions.appendChild(
+        HMS.el("button", {
+          type: "button",
+          className: st === "CANCELLED" ? "btn-sm btn-danger" : "btn-sm btn-secondary",
+          onclick: async () => {
+            try {
+              await HMS.apiFetch(`/api/appointments/${a.appointment_id}/status`, {
+                method: "PATCH",
+                body: JSON.stringify({ status: st }),
+              });
+              HMS.setMessage(msg, `Appointment #${a.appointment_id} updated to ${st}.`, true);
+              await loadAll();
+            } catch (err) {
+              HMS.setMessage(msg, err.message, false);
+            }
+          },
+        }, st)
+      );
+    }
+    body.appendChild(
+      HMS.el("tr", null,
+        HMS.el("td", null, a.appointment_id),
+        HMS.el("td", null, a.appointment_date),
+        HMS.el("td", null, `${HMS.fmtTime(a.start_time)} - ${HMS.fmtTime(a.end_time)}`),
+        HMS.el("td", null, a.patient_name),
+        HMS.el("td", null, a.doctor_name),
+        HMS.el("td", null, a.reason || "-"),
+        HMS.el("td", null, HMS.statusBadge(a.status)),
+        HMS.el("td", null, actions)
+      )
+    );
+  }
+}
+
+function renderInvoices(invoices) {
+  const body = document.getElementById("invoicesBody");
+  const payInv = document.getElementById("payInvoice");
+  HMS.clear(body);
+  HMS.clear(payInv);
+  for (const inv of invoices) {
+    if (inv.status !== "PAID" && inv.status !== "VOID") {
+      payInv.appendChild(
+        HMS.el("option", { value: inv.invoice_id }, `${inv.invoice_number} - ${inv.patient_name} (Bal $${Number(inv.balance_due).toFixed(2)})`)
+      );
+    }
+    body.appendChild(
+      HMS.el("tr", null,
+        HMS.el("td", null, inv.invoice_number),
+        HMS.el("td", null, inv.patient_name),
+        HMS.el("td", null, inv.invoice_date),
+        HMS.el("td", null, `$${Number(inv.total_amount).toFixed(2)}`),
+        HMS.el("td", null, `$${Number(inv.paid_amount).toFixed(2)}`),
+        HMS.el("td", null, `$${Number(inv.balance_due).toFixed(2)}`),
+        HMS.el("td", null, HMS.statusBadge(inv.status))
+      )
+    );
+  }
+}
+
+function renderReports(summary) {
+  const div = document.getElementById("reportBreakdown");
+  HMS.clear(div);
+  div.appendChild(
+    HMS.el("p", null,
+      `Invoices: ${summary.billing?.invoice_count || 0} | Total Billed: $${Number(summary.billing?.total_billed || 0).toFixed(2)} | Collected: $${Number(summary.billing?.total_collected || 0).toFixed(2)} | Outstanding: $${Number(summary.billing?.outstanding || 0).toFixed(2)}`
+    )
+  );
+  const body = document.getElementById("auditBody");
+  HMS.clear(body);
+  for (const log of summary.recent_audit_logs || []) {
+    body.appendChild(
+      HMS.el("tr", null,
+        HMS.el("td", null, log.created_at),
+        HMS.el("td", null, log.actor_name || "System"),
+        HMS.el("td", null, log.action),
+        HMS.el("td", null, `${log.entity_name} #${log.entity_id || "-"}`),
+        HMS.el("td", null, log.action_details || "-")
+      )
+    );
+  }
+}
+
+document.getElementById("createUserForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const msg = document.getElementById("userMsg");
+  const btn = document.getElementById("createUserBtn");
+  btn.disabled = true;
+  try {
+    await HMS.apiFetch("/api/users", {
+      method: "POST",
+      body: JSON.stringify({
+        role: document.getElementById("uRole").value,
+        full_name: document.getElementById("uName").value.trim(),
+        email: document.getElementById("uEmail").value.trim(),
+        phone: document.getElementById("uPhone").value.trim(),
+        password: document.getElementById("uPassword").value,
+        specialization: document.getElementById("uSpec").value.trim(),
+        qualification: document.getElementById("uQual").value.trim(),
+        consultation_fee: document.getElementById("uFee").value,
+      }),
+    });
+    HMS.setMessage(msg, "Account created successfully.", true);
+    e.target.reset();
+    toggleDoctorFields();
+    await loadAll();
+  } catch (err) {
+    HMS.setMessage(msg, err.message, false);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+document.getElementById("scheduleForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const msg = document.getElementById("schMsg");
+  const btn = document.getElementById("schBtn");
+  btn.disabled = true;
+  try {
+    await HMS.apiFetch("/api/doctor-schedules", {
+      method: "POST",
+      body: JSON.stringify({
+        doctor_id: document.getElementById("schDoctor").value,
+        day_of_week: document.getElementById("schDay").value,
+        start_time: document.getElementById("schStart").value,
+        end_time: document.getElementById("schEnd").value,
+        slot_minutes: document.getElementById("schSlot").value,
+      }),
+    });
+    HMS.setMessage(msg, "Schedule added.", true);
+    await loadAll();
+  } catch (err) {
+    HMS.setMessage(msg, err.message, false);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+document.getElementById("searchPatientsBtn").addEventListener("click", async () => {
+  const q = document.getElementById("patientSearch").value.trim();
+  const rows = await HMS.apiFetch(`/api/patients?q=${encodeURIComponent(q)}`);
+  renderPatients(rows);
+});
+
+document.getElementById("invoiceForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const msg = document.getElementById("invMsg");
+  const btn = document.getElementById("invBtn");
+  btn.disabled = true;
+  try {
+    const res = await HMS.apiFetch("/api/invoices", {
+      method: "POST",
+      body: JSON.stringify({
+        patient_id: document.getElementById("invPatient").value,
+        invoice_date: document.getElementById("invDate").value,
+        due_date: document.getElementById("invDue").value,
+        subtotal: document.getElementById("invSub").value,
+        discount: document.getElementById("invDisc").value,
+        tax: document.getElementById("invTax").value,
+      }),
+    });
+    HMS.setMessage(msg, `Invoice ${res.invoice_number} created ($${Number(res.total_amount).toFixed(2)}).`, true);
+    e.target.reset();
+    document.getElementById("invDate").value = new Date().toISOString().slice(0, 10);
+    await loadAll();
+  } catch (err) {
+    HMS.setMessage(msg, err.message, false);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+document.getElementById("paymentForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const msg = document.getElementById("payMsg");
+  const btn = document.getElementById("payBtn");
+  const invId = document.getElementById("payInvoice").value;
+  if (!invId) {
+    HMS.setMessage(msg, "No unpaid invoice selected.", false);
+    return;
+  }
+  btn.disabled = true;
+  try {
+    const res = await HMS.apiFetch(`/api/invoices/${invId}/payments`, {
+      method: "POST",
+      body: JSON.stringify({
+        amount: document.getElementById("payAmount").value,
+        payment_method: document.getElementById("payMethod").value,
+        transaction_reference: document.getElementById("payRef").value.trim(),
+      }),
+    });
+    HMS.setMessage(msg, `Payment recorded. Invoice status: ${res.invoice_status}.`, true);
+    e.target.reset();
+    await loadAll();
+  } catch (err) {
+    HMS.setMessage(msg, err.message, false);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+(async () => {
+  const user = await HMS.requireRole("ADMIN");
+  if (!user) return;
+  document.getElementById("userInfo").textContent = `${user.full_name} (ADMIN)`;
+  await loadAll();
+})();
+</script>
+</body>
+</html>

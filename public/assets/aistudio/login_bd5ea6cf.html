@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HMS Login</title><link rel="stylesheet" href="css/style.css"></head>
+<body><main class="auth-wrap"><section class="auth-card">
+<div class="brand">HMS</div><h1>Welcome back</h1><p class="sub">Sign in to your Hospital Management System account.</p>
+<form id="loginForm"><label>Email</label><input id="email" type="email" required placeholder="name@example.com"><label>Password</label><input id="password" type="password" required placeholder="Enter password"><button type="submit" style="width:100%">Login</button><p class="message" id="message"></p></form>
+<p class="hint">New patient? <a href="registration.html">Create a patient account</a></p>
+</section></main>
+<script>
+const API_BASE = "http://127.0.0.1:5000";
+document.getElementById("loginForm").addEventListener("submit",async e=>{
+ e.preventDefault(); const msg=document.getElementById("message"); msg.textContent="Signing in...";
+ try{
+  const r=await fetch(API_BASE+"/api/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:email.value,password:password.value})});
+  const data=await r.json(); if(!r.ok) throw new Error(data.message||data.error||"Login failed");
+  localStorage.setItem("hms_token",data.token); localStorage.setItem("hms_user",JSON.stringify(data.user||{}));
+  const role=(data.user?.role||"").toLowerCase();
+  const pages={admin:"admin_dashboard.html",doctor:"doctor_dashboard.html",patient:"patient_dashboard.html",receptionist:"receptionist_dashboard.html"};
+  if(!pages[role]) throw new Error("Your account has an unrecognized role.");
+  location.href=pages[role];
+ }catch(err){msg.textContent=err.message;}
+});
+</script></body></html>

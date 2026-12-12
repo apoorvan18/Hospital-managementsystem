@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin Dashboard</title><link rel="stylesheet" href="css/style.css"></head>
+<body><header class="topbar"><div class="brand">HMS</div><button onclick="logout()">Logout</button></header>
+<main class="layout"><section class="welcome"><h1>Admin Dashboard</h1><p>Manage hospital users, doctors, patients and billing.</p><p class="small" id="userInfo"></p></section>
+<section class="cards"><article class="card"><h3>Manage users</h3><p>Use the connected HMS services to access this section.</p></article><article class="card"><h3>View hospital activity</h3><p>Your available actions depend on your account permissions.</p></article></section>
+<section class="section card"><h3>Dashboard status</h3><p>This is the admin dashboard interface. Connect dashboard data and actions to the matching backend API endpoints.</p></section></main>
+<script>
+const token=localStorage.getItem("hms_token");const user=JSON.parse(localStorage.getItem("hms_user")||"{}");
+if(!token) location.href="login.html";
+if((user.role||"").toLowerCase()!=="admin") location.href="login.html";
+document.getElementById("userInfo").textContent=user.full_name||user.name||user.email||"Signed in";
+function logout(){localStorage.removeItem("hms_token");localStorage.removeItem("hms_user");location.href="login.html";}
+</script></body></html>

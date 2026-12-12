@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>HMS - Patient Registration</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main class="auth-wrap">
+  <section class="auth-card">
+    <div class="brand">HMS</div>
+    <h1>Patient registration</h1>
+    <p class="sub">Create your patient account. Staff accounts are managed by the hospital administrator.</p>
+
+    <form id="registerForm" class="form-grid">
+      <div class="full">
+        <label for="full_name">Full name *</label>
+        <input id="full_name" required placeholder="Full legal name">
+      </div>
+
+      <div>
+        <label for="email">Email *</label>
+        <input id="email" type="email" required placeholder="name@example.com">
+      </div>
+      <div>
+        <label for="phone">Phone number *</label>
+        <input id="phone" type="tel" required placeholder="+1 555 0100">
+      </div>
+
+      <div>
+        <label for="date_of_birth">Date of birth *</label>
+        <input id="date_of_birth" type="date" required>
+      </div>
+      <div>
+        <label for="gender">Gender *</label>
+        <select id="gender" required>
+          <option value="">Select</option>
+          <option>Male</option>
+          <option>Female</option>
+          <option>Other</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="blood_group">Blood group *</label>
+        <select id="blood_group" required>
+          <option value="">Select</option>
+          <option>A+</option><option>A-</option>
+          <option>B+</option><option>B-</option>
+          <option>AB+</option><option>AB-</option>
+          <option>O+</option><option>O-</option>
+        </select>
+      </div>
+      <div>
+        <label for="emergency_contact_name">Emergency contact name *</label>
+        <input id="emergency_contact_name" required placeholder="Contact person">
+      </div>
+
+      <div>
+        <label for="emergency_contact_phone">Emergency contact phone *</label>
+        <input id="emergency_contact_phone" type="tel" required placeholder="Contact phone">
+      </div>
+      <div>
+        <label for="address">Address *</label>
+        <input id="address" required placeholder="Street, city">
+      </div>
+
+      <div>
+        <label for="password">Password * (min 10 characters)</label>
+        <div class="password-row">
+          <input id="password" type="password" minlength="10" required autocomplete="new-password">
+          <button type="button" class="toggle-pw" data-target="password">Show</button>
+        </div>
+      </div>
+      <div>
+        <label for="confirm_password">Confirm password *</label>
+        <div class="password-row">
+          <input id="confirm_password" type="password" minlength="10" required autocomplete="new-password">
+          <button type="button" class="toggle-pw" data-target="confirm_password">Show</button>
+        </div>
+      </div>
+
+      <div class="full">
+        <button type="submit" id="submitBtn" style="width:100%">Register</button>
+        <p class="message" id="message"></p>
+      </div>
+    </form>
+
+    <p class="hint">Already registered? <a href="login.html">Login here</a></p>
+  </section>
+</main>
+
+<script src="js/hms.js"></script>
+<script>
+document.getElementById("date_of_birth").max = new Date().toISOString().slice(0, 10);
+
+document.querySelectorAll(".toggle-pw").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const input = document.getElementById(btn.getAttribute("data-target"));
+    const show = input.type === "password";
+    input.type = show ? "text" : "password";
+    btn.textContent = show ? "Hide" : "Show";
+  });
+});
+
+document.getElementById("registerForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const msg = document.getElementById("message");
+  const btn = document.getElementById("submitBtn");
+  HMS.setMessage(msg, "", false);
+
+  const fullName = document.getElementById("full_name").value.trim();
+  const email = document.getElementById("email").value.trim();
+  const phone = document.getElementById("phone").value.trim();
+  const dob = document.getElementById("date_of_birth").value;
+  const gender = document.getElementById("gender").value;
+  const bloodGroup = document.getElementById("blood_group").value;
+  const address = document.getElementById("address").value.trim();
+  const emName = document.getElementById("emergency_contact_name").value.trim();
+  const emPhone = document.getElementById("emergency_contact_phone").value.trim();
+  const pw = document.getElementById("password").value;
+  const cpw = document.getElementById("confirm_password").value;
+
+  if (!fullName || !email || !phone || !dob || !gender || !bloodGroup || !address || !emName || !emPhone) {
+    HMS.setMessage(msg, "Please complete all required fields.", false);
+    return;
+  }
+  if (pw.length < 10) {
+    HMS.setMessage(msg, "Password must contain at least 10 characters.", false);
+    return;
+  }
+  if (pw !== cpw) {
+    HMS.setMessage(msg, "Passwords do not match.", false);
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = "Registering...";
+  try {
+    const data = await HMS.apiFetch("/api/auth/register-patient", {
+      method: "POST",
+      body: JSON.stringify({
+        full_name: fullName,
+        email,
+        password: pw,
+        confirm_password: cpw,
+        phone,
+        date_of_birth: dob,
+        gender,
+        blood_group: bloodGroup,
+        address,
+        emergency_contact_name: emName,
+        emergency_contact_phone: emPhone,
+      }),
+    });
+    HMS.setMessage(
+      msg,
+      `${data.message} Patient ID: ${data.patient_number}. Redirecting to login...`,
+      true
+    );
+    e.target.reset();
+    setTimeout(() => {
+      window.location.href = "login.html";
+    }, 1500);
+  } catch (err) {
+    HMS.setMessage(msg, err.message, false);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Register";
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "name": "Hospital Management System",
+  "description": "Compact integrated Hospital Management System with role-based dashboards, patient registration, appointments, medical records, prescriptions, and billing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
